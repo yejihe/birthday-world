@@ -310,7 +310,7 @@
 <div id="start" class="overlay">
   <div class="card">
     <div class="logo">🕯️</div>
-    <h1>吴钰涵 · 20岁快乐</h1><small style="opacity:.55">音频修复版 3</small>
+    <h1>吴钰涵 · 20岁快乐</h1>
     <p>宝贝儿，今天是属于你的日子。<br>先许个愿，再对着手机麦克风吹灭蜡烛吧！</p>
     <div class="start-render"><span class="cap" data-t="view">畫面</span>
       <div class="seg" id="startRender"><button data-r="3d" data-t="v3d">3D 立體</button><button data-r="2d" data-t="v2d">2D 平面</button></div></div>
@@ -1003,8 +1003,6 @@ function litCount() { let n = 0; for (const c of cands) if (c.lit || c.pending) 
 const WARM_DELAY = 1.2, WARM_UP = 1.5, WARM_DOWN = 0.8;   // seconds
 const celebrateEl = $('celebrate');
 function showCelebrate() {
-  if (micStream) micStream.getAudioTracks().forEach(t=>t.enabled=false);
-  if (navigator.audioSession) try { navigator.audioSession.type='playback'; } catch(e){}
   ensureAudio();
   $('celebrateMsg').textContent = wishText() || '🎉';
   celebrateEl.classList.remove('hidden');
@@ -1012,12 +1010,12 @@ function showCelebrate() {
   $('hint').classList.add('off');
   if (use3D()) R3.popConfetti(); else popConfetti2D();
   sfxPopper(); startFireworks();
-  const celebrateSound = () => { if (celebrateEl.classList.contains('hidden')) return; sfxChime(); };
+  const celebrateSound = () => { if (celebrateEl.classList.contains('hidden')) return; sfxChime(); playSong(); };
   if (AC && AC.state !== 'running') AC.resume().then(celebrateSound).catch(() => {}); else celebrateSound();
 }
 $('playBirthdayAudio').addEventListener('click', async () => { S.song = true; S.sfx = true; save(); ensureAudio(); try { if (AC && AC.state !== 'running') await AC.resume(); if (AC && AC.state === 'running') { playSong(); } else { $('playBirthdayAudio').textContent = '请再点一次播放 🔊'; } } catch(e) { $('playBirthdayAudio').textContent = '请再点一次播放 🔊'; } });
 document.addEventListener('pointerdown', () => { if (AC && AC.state !== 'running') ensureAudio(); }, {passive:true});
-function hideCelebrate() { if (micStream) micStream.getAudioTracks().forEach(t=>t.enabled=true); if(navigator.audioSession)try{navigator.audioSession.type='play-and-record'}catch(e){}; celebrateEl.classList.add('hidden'); }
+function hideCelebrate() { celebrateEl.classList.add('hidden'); }
 
 /* ---------------- celebration: fireworks (both views) + party poppers (2D) ----------------
    Fireworks are drawn on the 2D canvas, which sits behind the WebGL canvas in 3D mode, so the
@@ -2985,17 +2983,5 @@ updateRenderBtn();
 if (S.render === '3d') ensure3D();
 })();
 </script>
-<div id="letter" hidden><article><small>TO MY DEAREST FRIEND · 20</small><h2>给吴钰涵的一封信 💌</h2><p>宝贝儿恭喜你成为了一个两岁的成年人！(´ω｀)♪🎉在我心里你简直是一个勇敢、独立、坚强、美丽、善良的女神👄❤️，你在我心里太牛了太佩服了，你是我见过为数不多的超级无敌闪闪发光的女孩儿，你超级无敌厉害💋祝你永远明媚热烈，像一朵盛放的凌霄花，向着你自己的天空尽情生长，不要在意别人的眼光，坚定做你自己就好，我永远支持你。🥰</p><p>I wish you can become more yourself，too.</p><p>我还希望我们能做一辈子的好朋友，白头偕老，永远都不要失去你。🥺🫶</p><button id="closeLetter">收好这封信 ♡</button></article></div><script>document.getElementById('openLetter').onclick=()=>document.getElementById('letter').hidden=false;document.getElementById('closeLetter').onclick=()=>document.getElementById('letter').hidden=true;</script><script>
-(()=>{const rate=22050, beat=.46, melody=[[67,.75],[67,.25],[69,1],[67,1],[72,1],[71,2],[67,.75],[67,.25],[69,1],[67,1],[74,1],[72,2],[67,.75],[67,.25],[79,1],[76,1],[72,1],[71,1],[69,1],[77,.75],[77,.25],[76,1],[72,1],[74,1],[72,3]];
-const samples=new Float32Array(rate*15);let t=.35;for(const [note,d] of melody){let freq=440*2**((note-69)/12), dur=Math.min(1.5,d*beat+.4);for(let i=0;i<dur*rate;i++){let x=i/rate,j=Math.floor(t*rate)+i;if(j>=samples.length)break;samples[j]+=.48*Math.min(1,x/.012)*Math.exp(-3.5*x)*(Math.sin(2*Math.PI*freq*x)+.22*Math.sin(4*Math.PI*freq*x));}t+=d*beat;}
-function wav(a){let b=new ArrayBuffer(44+a.length*2),v=new DataView(b);function str(p,s){for(let i=0;i<s.length;i++)v.setUint8(p+i,s.charCodeAt(i))}str(0,'RIFF');v.setUint32(4,b.byteLength-8,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,a.length*2,true);for(let i=0;i<a.length;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,a[i]))*32767,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
-const audio=new Audio(wav(samples));audio.preload='auto';audio.volume=1;const btn=document.getElementById('playBirthdayAudio');const cel=document.getElementById('celebrate');let unlocked=false;
-function play(){audio.muted=false;audio.currentTime=0;audio.play().then(()=>{btn.textContent='♫ 生日歌播放中'}).catch(()=>{btn.textContent='🔊 点击播放生日歌'});}
-audio.addEventListener('ended',()=>btn.textContent='🔊 再听一次生日歌');
-function unlock(){if(unlocked)return;audio.muted=true;audio.play().then(()=>{unlocked=true;audio.pause();audio.currentTime=0;audio.muted=false}).catch(()=>{audio.muted=false})}
-document.getElementById('btnStart').addEventListener('click',unlock,{capture:true});document.getElementById('btnNoMic').addEventListener('click',unlock,{capture:true});
-btn.addEventListener('click',e=>{e.stopImmediatePropagation();play()},{capture:true});
-new MutationObserver(()=>{if(!cel.classList.contains('hidden')){if(navigator.audioSession)try{navigator.audioSession.type='playback'}catch(e){};setTimeout(play,350)}else{audio.pause();audio.currentTime=0}}).observe(cel,{attributes:true,attributeFilter:['class']});
-})();
-</script></body>
+<div id="letter" hidden><article><small>TO MY DEAREST FRIEND · 20</small><h2>给吴钰涵的一封信 💌</h2><p>宝贝儿恭喜你成为了一个两岁的成年人！(´ω｀)♪🎉在我心里你简直是一个勇敢、独立、坚强、美丽、善良的女神👄❤️，你在我心里太牛了太佩服了，你是我见过为数不多的超级无敌闪闪发光的女孩儿，你超级无敌厉害💋祝你永远明媚热烈，像一朵盛放的凌霄花，向着你自己的天空尽情生长，不要在意别人的眼光，坚定做你自己就好，我永远支持你。🥰</p><p>I wish you can become more yourself，too.</p><p>我还希望我们能做一辈子的好朋友，白头偕老，永远都不要失去你。🥺🫶</p><button id="closeLetter">收好这封信 ♡</button></article></div><script>document.getElementById('openLetter').onclick=()=>document.getElementById('letter').hidden=false;document.getElementById('closeLetter').onclick=()=>document.getElementById('letter').hidden=true;</script></body>
 </html>
