@@ -218,7 +218,7 @@
 
 <div id="celebrate" class="celebrate hidden" aria-live="polite">
   <div class="msg" id="celebrateMsg">生日快樂！</div>
-  <div class="sub">愿你永远明媚热烈 ✨</div><button id="openLetter">拆开给你的信 💌</button>
+  <div class="sub">愿你永远明媚热烈 ✨</div><button id="playBirthdayAudio">🔊 播放生日歌</button><button id="openLetter">拆开给你的信 💌</button>
   <button id="btnAgain" data-t="again">再點一次 🔥</button>
 </div>
 
@@ -449,7 +449,7 @@ function applyLang() {
 }
 
 /* ---------------- settings ---------------- */
-const KEY = 'yuhan-birthday-v1';
+const KEY = 'yuhan-birthday-v2';
 const DEFAULTS = { defaultsVer: 5, mode: 'number', count: 5, number: '20', threshold: 50, msg: '吴钰涵，20岁生日快乐！', sfx: true, song: true, calibrated: false, render: '3d', cake: 'strawberry', lang: 'zh',
   fx: 'high', progress: true };
 const CAKE_FLAVOURS = ['classic', 'chocolate', 'strawberry'];
@@ -526,7 +526,7 @@ function ensureAudio() {
   const C = window.AudioContext || window.webkitAudioContext;
   if (!C) return;
   AC = new C();
-  master = AC.createGain(); master.gain.value = 0.9;
+  master = AC.createGain(); master.gain.value = 1.2;
   const comp = AC.createDynamicsCompressor();
   comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = 0.02; comp.release.value = 0.3;
   master.connect(comp); comp.connect(AC.destination);
@@ -1003,14 +1003,18 @@ function litCount() { let n = 0; for (const c of cands) if (c.lit || c.pending) 
 const WARM_DELAY = 1.2, WARM_UP = 1.5, WARM_DOWN = 0.8;   // seconds
 const celebrateEl = $('celebrate');
 function showCelebrate() {
+  ensureAudio();
   $('celebrateMsg').textContent = wishText() || '🎉';
   celebrateEl.classList.remove('hidden');
   const m = $('celebrateMsg'); m.style.animation = 'none'; void m.offsetWidth; m.style.animation = '';
   $('hint').classList.add('off');
   if (use3D()) R3.popConfetti(); else popConfetti2D();
   sfxPopper(); startFireworks();
-  sfxChime(); playSong();
+  const celebrateSound = () => { if (celebrateEl.classList.contains('hidden')) return; sfxChime(); playSong(); };
+  if (AC && AC.state !== 'running') AC.resume().then(celebrateSound).catch(() => {}); else celebrateSound();
 }
+$('playBirthdayAudio').addEventListener('click', async () => { S.song = true; S.sfx = true; save(); ensureAudio(); try { if (AC && AC.state !== 'running') await AC.resume(); if (AC && AC.state === 'running') { playSong(); } else { $('playBirthdayAudio').textContent = '请再点一次播放 🔊'; } } catch(e) { $('playBirthdayAudio').textContent = '请再点一次播放 🔊'; } });
+document.addEventListener('pointerdown', () => { if (AC && AC.state !== 'running') ensureAudio(); }, {passive:true});
 function hideCelebrate() { celebrateEl.classList.add('hidden'); }
 
 /* ---------------- celebration: fireworks (both views) + party poppers (2D) ----------------
@@ -1993,6 +1997,7 @@ $('btnStart').addEventListener('click', async () => {
   $('btnStart').disabled = true; $('btnStart').textContent = tr('opening');
   try {
     await startMic();
+    ensureAudio();
     begin();
   } catch (err) {
     console.warn('mic failed', err);
